@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<atem:parameter name="content"><!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雙曲幾何 Poincaré 圓盤 Hyperbolic Geometry</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#0d1220;color:#e8ecf6;line-height:1.6}
+  header{padding:20px 16px 4px;max-width:980px;margin:auto}
+  h1{font-size:1.55rem;margin:0}
+  .sub{color:#9fb0d0;margin:4px 0 0;font-size:.95rem}
+  main{max-width:980px;margin:auto;padding:12px 16px 24px;display:grid;gap:16px}
+  .card{background:#161e33;border:1px solid #26325a;border-radius:14px;padding:16px}
+  .card h2{margin:0 0 10px;font-size:1.12rem}
+  canvas{display:block;width:100%;max-width:640px;margin:auto;height:auto;background:#0a0f1e;border-radius:10px;touch-action:none}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;justify-content:center}
+  button{background:#22305a;color:#e8ecf6;border:1px solid #3a4c8a;border-radius:999px;padding:7px 14px;font-size:.92rem;cursor:pointer}
+  button.active{background:#f0b429;color:#1a1405;border-color:#f0b429;font-weight:700}
+  button:active{transform:scale(.97)}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.98rem;max-width:560px;margin:auto}
+  .kv dt{color:#9fb0d0}
+  .kv dd{margin:0;font-variant-numeric:tabular-nums}
+  .note{color:#9fb0d0;font-size:.88rem}
+  .big{font-size:1.15rem;font-weight:700;color:#f0b429}
+  footer{max-width:980px;margin:auto;padding:0 16px 28px;color:#7d8db3;font-size:.85rem}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:.9rem;margin-top:6px}
+  .sw{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌀 雙曲幾何 · Poincaré 圓盤</h1>
+  <p class="sub">整個雙曲平面塞進單位圓盤：圓盤邊界是「無窮遠」，永遠到不了。雙曲直線（測地線）是與邊界垂直相交的圓弧（或直徑）。所有角度、距離、面積都以真實雙曲公式即時計算（曲率 K = −1）。</p>
+</header>
+<main>
+  <section class="card">
+    <div class="btns" id="modeBtns">
+      <button data-mode="triangle" class="active">三角形與角虧</button>
+      <button data-mode="tiling">正則鋪磚 {p,q}</button>
+      <button data-mode="parallel">平行線</button>
+    </div>
+    <canvas id="disk" width="760" height="760" aria-label="Poincaré 圓盤"></canvas>
+    <div id="panel-triangle">
+      <div class="btns">
+        <button id="presetSmall">小三角形（近歐氏）</button>
+        <button id="presetLarge">大三角形</button>
+        <button id="presetIdeal">近理想三角形</button>
+        <button id="recenterBtn">以 A 為中心重新置中（Möbius）</button>
+      </div>
+      <p class="note" style="text-align:center">拖曳頂點 A、B、C（或點按圓盤移動最近的頂點）。</p>
+      <dl class="kv" id="triKv"></dl>
+      <p class="note">雙曲三角形內角和恆小於 180°，差額稱為<strong>角虧（defect）</strong>。Gauss–Bonnet 定理：面積 = π − (α+β+γ)（弧度，曲率 −1）。頂點推向邊界（理想頂點）時角度趨近 0，理想三角形面積趨近 π——這是雙曲三角形面積的上限，再大也大不過 π！</p>
+    </div>
+    <div id="panel-tiling" hidden>
+      <div class="btns" id="tilingBtns"></div>
+      <dl class="kv" id="tilingKv"></dl>
+      <p class="note">正則鋪磚 {p,q}：每個面是正 p 邊形、每個頂點有 q 個面相遇。歐氏平面只有 {3,6}、{4,4}、{6,3}；雙曲平面只要 (p−2)(q−2) &gt; 4 就能鋪，例如 {7,3}、{5,4}。本頁以「沿邊反射」的反射群生成：中央多邊形的頂點半徑由雙曲三角公式 cosh(OV) = cot(π/p)·cot(π/q) 算出，再反覆對每條邊的測地線做圓反演反射。靠近邊界的多邊形在歐氏尺度下縮得極小，程式在半徑與數量上限處截斷（誠實標示：鋪磚本身無限延伸）。</p>
+    </div>
+    <div id="panel-parallel" hidden>
+      <div class="legend">
+        <span><span class="sw" style="background:#38bdf8"></span>與 L 相交</span>
+        <span><span class="sw" style="background:#f87171"></span>極限平行線（共理想端點）</span>
+        <span><span class="sw" style="background:#fb923c"></span>超平行線（不相交）</span>
+      </div>
+      <p class="note" style="text-align:center">拖曳點 P，或拖曳圓周上 L 的理想端點把手。粗線為 L。</p>
+      <dl class="kv" id="parKv"></dl>
+      <p class="note">歐氏幾何：過線外一點恰有一條平行線。雙曲幾何：有<strong>無限多條</strong>不相交的直線，其中恰有兩條「極限平行線」與 L 共用一個理想端點（在無窮遠相切），其餘都是超平行線，與 L 有一條公共垂線、彼此漸行漸遠。分類由理想端點在圓周上的交錯關係判定。</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>模型速記</h2>
+    <p><strong>測地線：</strong>通過 a、b 的測地線是與單位圓正交的圓弧，圓心 c 滿足 c·a = (|a|²+1)/2、c·b = (|b|²+1)/2（與原點共線時退化為直徑）。</p>
+    <p><strong>距離：</strong>d(a,b) = arcosh( 1 + 2|a−b|² ⁄ ((1−|a|²)(1−|b|²)) )。越靠近邊界，同樣的歐氏距離代表越大的雙曲距離；邊界在無窮遠。</p>
+    <p><strong>角度：</strong>Poincaré 模型是共形（保角）的——圖上量到的歐氏夾角（切線方向）就是雙曲角度，但長度與面積被嚴重扭曲。</p>
+    <p><strong>Möbius 變換：</strong>φ<sub>a</sub>(z) = (z−a) ⁄ (1−āz) 把 a 送到圓心、保持圓盤與測地線，是雙曲平面的等距變換。「重新置中」按鈕就是對三角形三頂點套用 φ<sub>A</sub>：形狀在歐氏眼光下大變，雙曲邊長與角度卻完全不變，可對照讀數驗證。</p>
+  </section>
+</main>
+<footer>
+  <p>免責聲明：本頁為教育用途的互動示意。所有數值以曲率 −1 的雙曲幾何公式即時計算；鋪磚圖因無限多邊形而在邊界附近截斷，畫面上的歐氏大小不代表雙曲大小。</p>
+</footer>
+
+<script>
+'use strict';
+/* ===== 複數（[x,y]）與 Poincaré 圓盤數學 ===== */
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+const conj=a=>[a[0],-a[1]];
+const div=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d];};
+const abs2=a=>a[0]*a[0]+a[1]*a[1];
+const abs=a=>Math.sqrt(abs2(a));
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+const cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
+const scale=(a,s)=>[a[0]*s,a[1]*s];
+const perp=a=>[-a[1],a[0]];
+const norm=a=>{const l=abs(a)||1;return [a[0]/l,a[1]/l];};
+const clampDisk=(z,maxR)=>{const r=abs(z);return r>maxR?scale(z,maxR/r):z;};
+
+/* 通過 a、b 的測地線：與單位圓正交的圓，或直徑直線 */
+function geodesicThrough(a,b){
+  if (Math.abs(cross(a,b))<1e-12){
+    const dir=abs(a)>1e-12?norm(a):norm(b);
+    return {type:'line',angle:Math.atan2(dir[1],dir[0])};
+  }
+  const ra=(abs2(a)+1)/2, rb=(abs2(b)+1)/2;
+  const det=a[0]*b[1]-a[1]*b[0];
+  const c=[(ra*b[1]-rb*a[1])/det,(a[0]*rb-b[0]*ra)/det];
+  return {type:'circle',center:c,radius:Math.sqrt(Math.max(0,abs2(c)-1))};
+}
+/* 測地線的兩個理想端點（單位圓上） */
+function idealEndpoints(g){
+  if (g.type==='line'){
+    const d=[Math.cos(g.angle),Math.sin(g.angle)];
+    return [d,scale(d,-1)];
+  }
+  const c=g.center, c2=abs2(c);
+  const base=scale(c,1/c2);
+  const h=Math.sqrt(Math.max(0,1-abs2(base)));
+  const dir=scale(perp(c),1/Math.sqrt(c2));
+  return [add(base,scale(dir,h)),sub(base,scale(dir,h))];
+}
+/* 沿測地線由 a 到 b 取樣 */
+function sampleGeodesic(a,b,n){
+  n=n||40;
+  const g=geodesicThrough(a,b), pts=[];
+  if (g.type==='line'){
+    for(let i=0;i<=n;i++)pts.push(add(a,scale(sub(b,a),i/n)));
+    return pts;
+  }
+  const c=g.center;
+  let a1=Math.atan2(a[1]-c[1],a[0]-c[0]);
+  let a2=Math.atan2(b[1]-c[1],b[0]-c[0]);
+  let d=a2-a1;
+  while(d>Math.PI)d-=2*Math.PI;
+  while(d<-Math.PI)d+=2*Math.PI;
+  for(let i=0;i<=n;i++){
+    const t=a1+d*i/n;
+    pts.push([c[0]+g.radius*Math.cos(t),c[1]+g.radius*Math.sin(t)]);
+  }
+  return pts;
+}
+/* 整條測地線（理想端點之間）取樣 */
+function sampleFullGeodesic(g,n){
+  const [e1,e2]=idealEndpoints(g);
+  // 以靠近端點的內點取樣，避免端點本身的數值問題
+  return sampleGeodesic(scale(e1,0.9995),scale(e2,0.9995),n||80);
+}
+function hypDistance(a,b){
+  const num=2*abs2(sub(a,b));
+  const den=(1-abs2(a))*(1-abs2(b));
+  return Math.acosh(1+num/den);
+}
+/* 測地線在 at 點、朝 toward 方向的切線單位向量 */
+function tangentDirection(g,at,toward){
+  let t;
+  if (g.type==='line') t=[Math.cos(g.angle),Math.sin(g.angle)];
+  else t=norm(perp(sub(at,g.center)));
+  if (dot(t,sub(toward,at))<0)t=scale(t,-1);
+  return t;
+}
+/* 頂點 v 處、往 p 與 q 的兩條測地線夾角（弧度） */
+function angleAt(v,p,q){
+  const t1=tangentDirection(geodesicThrough(v,p),v,p);
+  const t2=tangentDirection(geodesicThrough(v,q),v,q);
+  return Math.acos(Math.max(-1,Math.min(1,dot(t1,t2))));
+}
+function triangleAngles(A,B,C){
+  return [angleAt(A,B,C),angleAt(B,C,A),angleAt(C,A,B)];
+}
+function triangleArea(A,B,C){
+  const s=triangleAngles(A,B,C).reduce((x,y)=>x+y,0);
+  return Math.PI-s; // 角虧（曲率 −1）
+}
+/* Möbius 變換 φ_a(z)=(z−a)/(1−āz)：把 a 送到原點的等距變換 */
+function mobius(a,z){
+  return div(sub(z,a),sub([1,0],mul(conj(a),z)));
+}
+/* 對測地線反射（圓反演 / 直徑鏡射） */
+function reflectAcrossGeodesic(z,g){
+  if (g.type==='line'){
+    const e=[Math.cos(2*g.angle),Math.sin(2*g.angle)];
+    return mul(e,conj(z));
+  }
+  const d=sub(z,g.center), d2=abs2(d);
+  return add(g.center,scale(d,g.radius*g.radius/d2));
+}
+/* 通過 p、切線方向 θ 的測地線 */
+function geodesicFromPointDirection(p,theta){
+  const dir=[Math.cos(theta),Math.sin(theta)], n=perp(dir);
+  const denom=2*dot(p,n);
+  if (Math.abs(denom)<1e-12) return {type:'line',angle:theta};
+  const s=(1-abs2(p))/denom;
+  return {type:'circle',center:add(p,scale(n,s)),radius:Math.abs(s)};
+}
+/* 通過 p 與理想端點 ξ 的測地線（極限平行線用） */
+function geodesicThroughIdeal(p,xi){
+  if (Math.abs(cross(p,xi))<1e-12)
+    return {type:'line',angle:Math.atan2(xi[1],xi[0])};
+  const rp=(abs2(p)+1)/2;
+  const det=xi[0]*p[1]-xi[1]*p[0];
+  const c=[(1*p[1]-rp*xi[1])/det,(xi[0]*rp-p[0]*1)/det];
+  return {type:'circle',center:c,radius:Math.sqrt(Math.max(0,abs2(c)-1))};
+}
+/* 由兩個理想端點精確建構測地線：圓心 c 滿足 c·e1 = c·e2 = 1 */
+function geodesicFromEndpoints(e1,e2){
+  if (Math.abs(cross(e1,e2))<1e-12)
+    return {type:'line',angle:Math.atan2(e1[1],e1[0])};
+  const det=e1[0]*e2[1]-e1[1]*e2[0];
+  const c=[(e2[1]-e1[1])/det,(e1[0]-e2[0])/det];
+  return {type:'circle',center:c,radius:Math.sqrt(Math.max(0,abs2(c)-1))};
+}
+function limitingParallels(p,gL){
+  const [e1,e2]=idealEndpoints(gL);
+  return [geodesicThroughIdeal(p,e1),geodesicThroughIdeal(p,e2)];
+}
+/* 分類：測地線 g 相對於端點為 endsL 的直線 L
+   'intersect' 相交 / 'limiting' 極限平行（共端點）/ 'ultraparallel' 超平行 */
+function classifyParallel(g,endsL){
+  const ends=idealEndpoints(g);
+  for (const e of ends) for (const f of endsL)
+    if (dot(e,f)>1-1e-9) return 'limiting';
+  const side=e=>Math.sign(cross(sub(endsL[1],endsL[0]),sub(e,endsL[0])));
+  return side(ends[0])*side(ends[1])<0 ? 'intersect' : 'ultraparallel';
+}
+
+/* ===== {p,q} 鋪磚 ===== */
+function polygonVertexRadius(p,q){
+  const coshOV=1/Math.tan(Math.PI/p)/Math.tan(Math.PI/q); // cot(π/p)cot(π/q)
+  if (coshOV<=1+1e-12) return null; // 非雙曲（歐氏或球面；含浮點誤差保護）
+  const OV=Math.acosh(coshOV);
+  return Math.tanh(OV/2);
+}
+function centralPolygon(p,q){
+  const r=polygonVertexRadius(p,q), verts=[];
+  for(let i=0;i<p;i++){
+    const a=Math.PI/2+i*2*Math.PI/p;
+    verts.push([r*Math.cos(a),r*Math.sin(a)]);
+  }
+  return verts;
+}
+function generateTiling(p,q,maxPolys){
+  maxPolys=maxPolys||380;
+  const start=centralPolygon(p,q);
+  if (!start) return [];
+  const polys=[{verts:start,depth:0}];
+  const key=verts=>{
+    let cx=0,cy=0; verts.forEach(v=>{cx+=v[0];cy+=v[1];});
+    cx/=verts.length; cy/=verts.length;
+    return cx.toFixed(4)+','+cy.toFixed(4);
+  };
+  const seen=new Set([key(start)]);
+  const queue=[polys[0]];
+  while(queue.length && polys.length<maxPolys){
+    const cur=queue.shift();
+    if (cur.depth>=8) continue;
+    for(let i=0;i<p;i++){
+      const g=geodesicThrough(cur.verts[i],cur.verts[(i+1)%p]);
+      const nv=cur.verts.map(v=>reflectAcrossGeodesic(v,g)).reverse();
+      let cx=0,cy=0; nv.forEach(v=>{cx+=v[0];cy+=v[1];});
+      cx/=p; cy/=p;
+      if (Math.hypot(cx,cy)>0.975) continue;
+      const k=key(nv);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const poly={verts:nv,depth:cur.depth+1};
+      polys.push(poly); queue.push(poly);
+      if (polys.length>=maxPolys) break;
+    }
+  }
+  return polys;
+}
+
+/* ===== 狀態與繪圖 ===== */
+const state={
+  mode:'triangle',
+  tri:[[0.15,0.45],[-0.55,-0.35],[0.62,-0.3]],
+  tiling:{p:7,q:3,polys:null},
+  parallel:{ends:[[-0.2,0.98],[0.55,-0.835]],P:[0.05,0.1]}
+};
+// 正規化平行線端點到單位圓
+state.parallel.ends=state.parallel.ends.map(norm);
+const $=id=>document.getElementById(id);
+const SIZE=760,CX=SIZE/2,CY=SIZE/2,R=SIZE/2-26;
+const toPx=z=>[CX+z[0]*R,CY-z[1]*R];
+const toDisk=(x,y)=>[(x-CX)/R,-(y-CY)/R];
+function ctx2d(){const c=$('disk');if(!c)return null;
+  try{return c.getContext('2d');}catch(e){return null;}}
+function pathPts(ctx,pts,close){
+  ctx.beginPath();
+  pts.forEach((p,i)=>{const q=toPx(p);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});
+  if(close)ctx.closePath();
+}
+function drawDiskBase(ctx){
+  ctx.fillStyle='#0a0f1e';ctx.fillRect(0,0,SIZE,SIZE);
+  ctx.beginPath();ctx.arc(CX,CY,R,0,2*Math.PI);
+  ctx.fillStyle='#101a30';ctx.fill();
+  ctx.strokeStyle='#f0b429';ctx.lineWidth=2.5;ctx.stroke();
+  // 淡淡的測地線格線
+  ctx.strokeStyle='rgba(100,140,220,0.16)';ctx.lineWidth=1;
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/6;
+    pathPts(ctx,sampleFullGeodesic({type:'line',angle:a},2));ctx.stroke();
+  }
+  [0.35,0.6,0.8].forEach(r=>{
+    ctx.beginPath();ctx.arc(CX,CY,r*R,0,2*Math.PI);ctx.stroke();
+  });
+}
+function handle(ctx,z,label,color){
+  const q=toPx(z);
+  ctx.beginPath();ctx.arc(q[0],q[1],11,0,2*Math.PI);
+  ctx.fillStyle=color;ctx.fill();
+  ctx.strokeStyle='#0a0f1e';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#0a0f1e';ctx.font='bold 13px system-ui';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(label,q[0],q[1]+0.5);
+  ctx.textAlign='left';ctx.textBaseline='alphabetic';
+}
+const fmt=(x,d)=>x.toFixed(d===undefined?3:d);
+const deg=r=>r*180/Math.PI;
+
+function drawTriangle(ctx){
+  const [A,B,C]=state.tri;
+  if(ctx){
+  // 填色
+  const edgePts=[...sampleGeodesic(A,B,40),...sampleGeodesic(B,C,40),...sampleGeodesic(C,A,40)];
+  pathPts(ctx,edgePts,true);
+  ctx.fillStyle='rgba(240,180,41,0.20)';ctx.fill();
+  ctx.strokeStyle='#f0b429';ctx.lineWidth=3;ctx.stroke();
+  handle(ctx,A,'A','#f87171');handle(ctx,B,'B','#60a5fa');handle(ctx,C,'C','#4ade80');
+  }
+  const angs=triangleAngles(A,B,C),sum=angs.reduce((x,y)=>x+y,0);
+  const sides=[hypDistance(B,C),hypDistance(C,A),hypDistance(A,B)];
+  $('triKv').innerHTML=
+    '<dt>角 A / B / C</dt><dd>'+angs.map(a=>fmt(deg(a),2)+'°').join(' / ')+'</dd>'+
+    '<dt>內角和</dt><dd><span class="big">'+fmt(deg(sum),2)+'°</span>（歐氏為 180°）</dd>'+
+    '<dt>角虧 defect</dt><dd>'+fmt(deg(Math.PI-sum),2)+'° = '+fmt(Math.PI-sum,4)+' rad</dd>'+
+    '<dt>面積（= 角虧）</dt><dd><span class="big">'+fmt(Math.PI-sum,4)+'</span>（上限 π ≈ 3.1416）</dd>'+
+    '<dt>邊長 a / b / c</dt><dd>'+sides.map(s=>fmt(s,3)).join(' / ')+'</dd>';
+}
+function drawTiling(ctx){
+  const {p,q}=state.tiling;
+  if(!state.tiling.polys)state.tiling.polys=generateTiling(p,q);
+  const polys=state.tiling.polys;
+  if(ctx)polys.forEach(poly=>{
+    let pts=[];
+    for(let i=0;i<p;i++)
+      pts=pts.concat(sampleGeodesic(poly.verts[i],poly.verts[(i+1)%p],10));
+    pathPts(ctx,pts,true);
+    ctx.fillStyle=poly.depth%2?'rgba(56,189,248,0.20)':'rgba(240,180,41,0.20)';
+    ctx.fill();
+    ctx.strokeStyle='rgba(232,236,246,0.75)';ctx.lineWidth=1.4;ctx.stroke();
+  });
+  const r=polygonVertexRadius(p,q);
+  $('tilingKv').innerHTML=
+    '<dt>鋪磚</dt><dd><span class="big">{'+p+','+q+'}</span>：正 '+p+' 邊形，每頂點 '+q+' 面相遇</dd>'+
+    '<dt>中央多邊形頂點半徑</dt><dd>'+fmt(r,4)+'（歐氏半徑；雙曲距離 OV = '+fmt(2*Math.atanh(r),4)+'）</dd>'+
+    '<dt>內角</dt><dd>'+fmt(360/q,2)+'°（= 360°/'+q+'）</dd>'+
+    '<dt>已生成多邊形</dt><dd>'+polys.length+' 個（邊界附近截斷，實際無限多）</dd>';
+}
+function drawParallel(ctx){
+  const {ends,P}=state.parallel;
+  if(!ctx){ // 無畫布時仍更新讀數
+    const gL0=geodesicFromEndpoints(ends[0],ends[1]);
+    const endsL0=idealEndpoints(gL0);
+    let counts0={intersect:0,ultraparallel:0};
+    for(let i=0;i<36;i++){
+      const cls=classifyParallel(geodesicFromPointDirection(P,i/36*Math.PI),endsL0);
+      if(cls==='intersect')counts0.intersect++;else if(cls==='ultraparallel')counts0.ultraparallel++;
+    }
+    $('parKv').innerHTML=
+      '<dt>取樣方向</dt><dd>36 個方向（每 5° 一條過 P 的直線）</dd>'+
+      '<dt>與 L 相交</dt><dd>'+counts0.intersect+' 條</dd>'+
+      '<dt>超平行（不相交）</dt><dd>'+counts0.ultraparallel+' 條，另有 2 條極限平行線（紅）</dd>'+
+      '<dt>P 到 L 的雙曲距離</dt><dd>'+fmt(distancePointToGeodesic(P,gL0),4)+'</dd>';
+    return;
+  }
+  const gL=geodesicFromEndpoints(ends[0],ends[1]);
+  const endsL=idealEndpoints(gL);
+  // 過 P 的一束直線，依分類上色
+  let counts={intersect:0,limiting:0,ultraparallel:0};
+  const N=36;
+  for(let i=0;i<N;i++){
+    const theta=i/N*Math.PI;
+    const g=geodesicFromPointDirection(P,theta);
+    const cls=classifyParallel(g,endsL);
+    counts[cls]++;
+    pathPts(ctx,sampleFullGeodesic(g,70));
+    ctx.strokeStyle=cls==='intersect'?'rgba(56,189,248,0.55)':'rgba(251,146,60,0.8)';
+    ctx.lineWidth=1.6;ctx.stroke();
+  }
+  // 兩條極限平行線
+  limitingParallels(P,gL).forEach(g=>{
+    pathPts(ctx,sampleFullGeodesic(g,90));
+    ctx.strokeStyle='#f87171';ctx.lineWidth=3;ctx.stroke();
+  });
+  // L 本身
+  pathPts(ctx,sampleFullGeodesic(gL,90));
+  ctx.strokeStyle='#e8ecf6';ctx.lineWidth=4;ctx.stroke();
+  handle(ctx,endsL[0],'','#e8ecf6');handle(ctx,endsL[1],'','#e8ecf6');
+  handle(ctx,P,'P','#f0b429');
+  $('parKv').innerHTML=
+    '<dt>取樣方向</dt><dd>'+N+' 個方向（每 '+(180/N)+'° 一條過 P 的直線）</dd>'+
+    '<dt>與 L 相交</dt><dd>'+counts.intersect+' 條</dd>'+
+    '<dt>超平行（不相交）</dt><dd>'+counts.ultraparallel+' 條，另有 2 條極限平行線（紅）</dd>'+
+    '<dt>P 到 L 的雙曲距離</dt><dd>'+fmt(distancePointToGeodesic(P,gL),4)+'</dd>';
+}
+/* 點到測地線的雙曲距離：以 Möbius 把 P 送到原點後量測 */
+function distancePointToGeodesic(P,g){
+  const [e1,e2]=idealEndpoints(g);
+  const f1=mobius(P,e1),f2=mobius(P,e2);
+  const g2=geodesicFromEndpoints(f1,f2);
+  let closest;
+  if (g2.type==='line') closest=[0,0];
+  else closest=scale(norm(g2.center),abs(g2.center)-g2.radius);
+  return hypDistance([0,0],closest);
+}
+
+function draw(){
+  const ctx=ctx2d();
+  if(ctx)drawDiskBase(ctx);
+  if(state.mode==='triangle')drawTriangle(ctx);
+  else if(state.mode==='tiling')drawTiling(ctx);
+  else drawParallel(ctx);
+}
+function setMode(mode){
+  state.mode=mode;
+  document.querySelectorAll('#modeBtns button').forEach(b=>
+    b.classList.toggle('active',b.dataset.mode===mode));
+  ['triangle','tiling','parallel'].forEach(m=>
+    $('panel-'+m).hidden=(m!==mode));
+  draw();
+}
+function setTiling(p,q){
+  state.tiling={p,q,polys:null};
+  document.querySelectorAll('#tilingBtns button').forEach(b=>
+    b.classList.toggle('active',+b.dataset.p===p&&+b.dataset.q===q));
+  draw();
+}
+
+(function init(){
+  document.querySelectorAll('#modeBtns button').forEach(b=>
+    b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  [[7,3],[5,4],[4,5],[3,7],[8,3],[5,5]].forEach(([p,q])=>{
+    const b=document.createElement('button');
+    b.textContent='{'+p+','+q+'}';b.dataset.p=p;b.dataset.q=q;
+    if(p===7&&q===3)b.classList.add('active');
+    b.addEventListener('click',()=>setTiling(p,q));
+    $('tilingBtns').appendChild(b);
+  });
+  $('presetSmall').addEventListener('click',()=>{
+    state.tri=[[0.08,0.1],[-0.1,-0.06],[0.1,-0.08]];draw();});
+  $('presetLarge').addEventListener('click',()=>{
+    state.tri=[[0.15,0.45],[-0.55,-0.35],[0.62,-0.3]];draw();});
+  $('presetIdeal').addEventListener('click',()=>{
+    state.tri=[[0,0.985],[-0.85,-0.49],[0.85,-0.49]];draw();});
+  $('recenterBtn').addEventListener('click',()=>{
+    const A=state.tri[0];
+    state.tri=state.tri.map(z=>clampDisk(mobius(A,z),0.995));
+    draw();});
+
+  const cv=$('disk');
+  let dragTarget=null;
+  function pointerDisk(e){
+    const r=cv.getBoundingClientRect();
+    return toDisk((e.clientX-r.left)*SIZE/r.width,(e.clientY-r.top)*SIZE/r.height);
+  }
+  cv.addEventListener('pointerdown',e=>{
+    const z=pointerDisk(e);
+    if(state.mode==='triangle'){
+      let best=0,bd=1e9;
+      state.tri.forEach((v,i)=>{const d=abs2(sub(v,z));if(d<bd){bd=d;best=i;}});
+      dragTarget={kind:'tri',idx:best};
+      state.tri[best]=clampDisk(z,0.99);
+    }else if(state.mode==='parallel'){
+      const endsL=idealEndpoints(geodesicFromEndpoints(
+        state.parallel.ends[0],state.parallel.ends[1]));
+      if(abs(sub(z,state.parallel.P))<0.16)dragTarget={kind:'P'};
+      else{
+        let best=0,bd=1e9;
+        endsL.forEach((v,i)=>{const d=abs2(sub(v,z));if(d<bd){bd=d;best=i;}});
+        dragTarget={kind:'end',idx:best};
+        if(abs(z)>0.5)state.parallel.ends[best]=norm(z);
+      }
+      if(dragTarget.kind==='P')state.parallel.P=clampDisk(z,0.97);
+    }
+    if(cv.setPointerCapture)try{cv.setPointerCapture(e.pointerId);}catch(_){}
+    draw();
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!dragTarget)return;
+    const z=pointerDisk(e);
+    if(dragTarget.kind==='tri')state.tri[dragTarget.idx]=clampDisk(z,0.99);
+    else if(dragTarget.kind==='P')state.parallel.P=clampDisk(z,0.97);
+    else if(dragTarget.kind==='end'&&abs(z)>0.3)
+      state.parallel.ends[dragTarget.idx]=norm(z);
+    draw();
+  });
+  const end=()=>dragTarget=null;
+  cv.addEventListener('pointerup',end);
+  cv.addEventListener('pointercancel',end);
+  draw();
+})();
+
+window.__app={geodesicThrough,idealEndpoints,sampleGeodesic,sampleFullGeodesic,
+  hypDistance,tangentDirection,angleAt,triangleAngles,triangleArea,mobius,
+  reflectAcrossGeodesic,geodesicFromPointDirection,geodesicThroughIdeal,
+  limitingParallels,classifyParallel,geodesicFromEndpoints,polygonVertexRadius,centralPolygon,
+  generateTiling,distancePointToGeodesic,setMode,setTiling,state};
+</script>
+</body>
+</html>
+</atem:parameter>
+</atem:invoke>
+</atem:function_calls>
